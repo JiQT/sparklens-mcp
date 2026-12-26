@@ -25,6 +25,7 @@ from spark_history_mcp.api_client.models.task_metrics import TaskMetrics
 from spark_history_mcp.core.app import tool
 from spark_history_mcp.diagnostics import SkewConfig
 from spark_history_mcp.diagnostics import analyze_data_skew as diagnose_partitions
+from spark_history_mcp.diagnostics.history import analyze_history
 from spark_history_mcp.models.mcp_types import (
     FailedTask,
     SqlCompareSide,
@@ -944,6 +945,30 @@ def list_stage_tasks(
         app_attempt_id=app_attempt_id,
     )
     return [_stage_task(t, full_error_message) for t in tasks]
+
+
+@tool(annotations=ToolAnnotations(readOnlyHint=True))
+def analyze_performance_regression(
+    app_id: str,
+    window: int = 7,
+    threshold_pct: float = 20,
+    baseline_name: Optional[str] = None,
+    job_group: Optional[str] = None,
+    baseline_group: Optional[str] = None,
+    server: Optional[str] = None,
+    *,
+    ctx: Context,
+) -> Dict[str, Any]:
+    """Compare a completed app to earlier successful runs on this server.
+
+    Defaults to the same name and Spark version. Set job_group to time the
+    selected jobs as one span and baseline_group to map a different group.
+    Uses 3..30 samples, a median, a relative threshold and a robust noise floor.
+    """
+    client = get_client_or_default(ctx, server, app_id)
+    return analyze_history(
+        client, app_id, window, threshold_pct, baseline_name, job_group, baseline_group
+    )
 
 
 _SKEW_PAGE_SIZE = 500

@@ -1,0 +1,14 @@
+{
+  "name": "sparklens-studio",
+  "private": true,
+  "scripts": {
+    "build": "esbuild app.jsx --bundle --minify --legal-comments=linked --outfile=../src/spark_history_mcp/studio/static/ui.js"
+  },
+  "dependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3"
+  }
+}

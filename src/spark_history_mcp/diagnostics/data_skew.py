@@ -17,7 +17,6 @@ RUNTIME = "executor_run_time"
 def _nonnegative(value: int | None) -> int | None:
     return value if value is not None and value >= 0 else None
 
-
 def analyze_data_skew(
     tasks: Sequence[StageTask],
     *,

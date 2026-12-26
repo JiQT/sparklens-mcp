@@ -1158,6 +1158,22 @@ async def test_list_stage_task_failures_not_found():
 
 
 @pytest.mark.asyncio
+async def test_analyze_performance_regression():
+    async with McpClient() as client:
+        result = await client.call_tool(
+            "analyze_performance_regression", {"app_id": app1_id}
+        )
+        assert not result.is_error, result.content
+        report = json.loads(result.content[0].text)
+        assert report["history"] == []
+        assert report["status"] in {"insufficient_history", "invalid_target"}
+        invalid = await client.call_tool(
+            "analyze_performance_regression", {"app_id": app1_id, "window": 1}
+        )
+        assert invalid.is_error
+
+
+@pytest.mark.asyncio
 async def test_analyze_data_skew():
     async with McpClient() as client:
         result = await client.call_tool(

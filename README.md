@@ -91,12 +91,15 @@ spark-mcp
 | `list_stages` | List stages with status filtering and sorting |
 | `get_stage` | Stage detail with attempt and task metric distributions |
 | `list_stage_task_failures` | Failed tasks of a stage with full exception/stack trace error messages |
+| `analyze_performance_regression` | Compare a completed run with an earlier cohort using median, MAD and P95 |
 | `analyze_data_skew` | Diagnose input and shuffle skew for a completed stage and compare slow partitions with peers |
 | `list_stage_tasks` | One page of a stage's tasks with per-task metrics, a status filter, and sorting by executor run time |
 
 For a completed stage, call `analyze_data_skew` with `app_id` and `stage_id`. Use `stage_attempt_id` to pin a retry. The default sample minimum is five successful partitions. The tool compares input and shuffle volumes (3× median) and executor run time (2× median) separately. Sparse metrics with a zero median have no ratio.
 
 Read `status` for volume skew and `priority` for follow-up. A slow task triggers `investigate` at 100 ms above the median and `high` at ten times that excess. Override the first threshold with `config.min_excess_ms`. Executor comparisons use at least three tasks per executor with read volumes within 0.8–1.25× their medians. Candidate executors must cross both the runtime ratio and absolute gap relative to the lower median of eligible executor medians. Check `reasons` before interpreting a priority of `none`. These experimental signals cannot establish a specific hot key or predict time saved.
+
+For the local SparkLens dashboard, see the [Chinese operations guide](docs/sparklens/01-operations.md), [source walkthrough](docs/sparklens/02-source.md) and [interview questions](docs/sparklens/03-interview.md).
 
 #### Executor, Storage & Environment
 

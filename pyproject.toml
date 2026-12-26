@@ -29,6 +29,10 @@ dependencies = [
     "requests[socks]>=2.32.3,<3.0",
     "pysocks~=1.7",
     "httpx2~=2.13",
+    "fastapi>=0.115,<1",
+    "langgraph>=1,<2",
+    "httpx>=0.28,<1",
+    "uvicorn>=0.34,<1",
 ]
 
 [build-system]
@@ -52,6 +56,7 @@ version_scheme = "no-guess-dev"
 git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "v*"]
 
 [project.scripts]
+sparklens-studio = "spark_history_mcp.studio.web:main"
 spark-mcp = "spark_history_mcp.core.main:main"
 
 [project.urls]
