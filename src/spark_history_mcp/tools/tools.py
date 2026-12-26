@@ -23,6 +23,8 @@ from spark_history_mcp.api_client.models.stage_data import StageData
 from spark_history_mcp.api_client.models.task import Task
 from spark_history_mcp.api_client.models.task_metrics import TaskMetrics
 from spark_history_mcp.core.app import tool
+from spark_history_mcp.diagnostics import SkewConfig
+from spark_history_mcp.diagnostics import analyze_data_skew as diagnose_partitions
 from spark_history_mcp.models.mcp_types import (
     FailedTask,
     SqlCompareSide,
@@ -942,6 +944,77 @@ def list_stage_tasks(
         app_attempt_id=app_attempt_id,
     )
     return [_stage_task(t, full_error_message) for t in tasks]
+
+
+_SKEW_PAGE_SIZE = 500
+
+
+@tool(annotations=ToolAnnotations(readOnlyHint=True))
+def analyze_data_skew(
+    app_id: str,
+    stage_id: int,
+    stage_attempt_id: Optional[int] = None,
+    app_attempt_id: Optional[str] = None,
+    server: Optional[str] = None,
+    config: Optional[SkewConfig] = None,
+    *,
+    ctx: Context,
+) -> Dict[str, Any]:
+    """Check partition skew for one completed Spark stage, defaulting to its latest attempt.
+
+    Compare input and shuffle volumes and executor run time with stage medians.
+    Requires app_id and stage_id. Optional config sets min_tasks (5),
+    volume_threshold (3x), slow_threshold (2x), min_excess_ms (100) and
+    min_executor_samples (3). Status refers to volume skew. Priority ranks
+    follow-up across all signals. Executor candidates need independent checks.
+    """
+    if stage_id < 0 or (stage_attempt_id is not None and stage_attempt_id < 0):
+        raise ValueError("Stage and attempt IDs must be non-negative")
+    stage = get_stage(
+        app_id,
+        stage_id,
+        attempt_id=stage_attempt_id,
+        server=server,
+        app_attempt_id=app_attempt_id,
+        ctx=ctx,
+    )
+    expected = stage.num_tasks
+    if (
+        stage.status != "COMPLETE"
+        or not expected
+        or expected < 0
+        or stage.attempt_id is None
+    ):
+        raise ValueError(
+            "A completed stage with a known attempt and positive task count is required"
+        )
+    tasks: list[StageTask] = []
+    # Fetch one extra success to detect ambiguous attempts even at a page boundary.
+    while len(tasks) <= expected:
+        page = list_stage_tasks(
+            app_id,
+            stage_id,
+            server=server,
+            stage_attempt_id=stage.attempt_id,
+            app_attempt_id=app_attempt_id,
+            status="success",
+            sort_by="id",
+            offset=len(tasks),
+            length=min(_SKEW_PAGE_SIZE, expected + 1 - len(tasks)),
+            ctx=ctx,
+        )
+        if not page:
+            break
+        tasks.extend(page)
+    report = diagnose_partitions(tasks, expected_partitions=expected, config=config)
+    return dict(
+        app_id=app_id,
+        stage_id=stage_id,
+        stage_attempt_id=stage.attempt_id,
+        app_attempt_id=app_attempt_id,
+        expected_partitions=expected,
+        **report.model_dump(),
+    )
 
 
 # Environment sections that can be requested individually via ``section``.

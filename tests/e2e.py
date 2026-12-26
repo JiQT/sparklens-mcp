@@ -1158,6 +1158,27 @@ async def test_list_stage_task_failures_not_found():
 
 
 @pytest.mark.asyncio
+async def test_analyze_data_skew():
+    async with McpClient() as client:
+        result = await client.call_tool(
+            "analyze_data_skew",
+            {
+                "app_id": app1_id,
+                "stage_id": app1_stage_id,
+                "config": {"min_excess_ms": 250},
+            },
+        )
+        assert not result.is_error, result.content
+        report = json.loads(result.content[0].text)
+        assert report["partitions"] == report["expected_partitions"] == 3
+        assert report["status"] == "insufficient_data"
+        assert report["config"]["min_excess_ms"] == 250
+        assert report["executor_candidates"] == []
+        assert report["priority"] in {"none", "observe"}
+        assert "small_sample" in report["reasons"]
+
+
+@pytest.mark.asyncio
 async def test_list_stage_tasks_sort_modes():
     async with McpClient() as client:
         orders = {}
