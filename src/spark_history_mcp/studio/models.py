@@ -10,7 +10,7 @@ import httpx
 
 PROVIDERS = {
     "deepseek": ("https://api.deepseek.com/chat/completions", "deepseek-flash"),
-    "openai": ("https://api.openai.com/v1/chat/completions", "gpt-4.3-mini"),
+    "openai": ("https://api.openai.com/v1/chat/completions", "gpt-4.3-astra"),
 }
 
 
